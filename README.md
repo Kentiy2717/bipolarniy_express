@@ -122,9 +122,10 @@ Compose-файл поднимает PostgreSQL 15, Django (Gunicorn), Nginx и �
 POSTGRES_DB=bipolar
 POSTGRES_USER=bipolar
 POSTGRES_PASSWORD=change-me
-DJANGO_SECRET_KEY=change-me-to-a-long-random-string
-DJANGO_ALLOWED_HOSTS=bipolar-express.ru www.bipolar-express.ru
-DJANGO_DEBUG=False
+SECRET_KEY=change-me-to-a-long-random-string
+ALLOWED_HOSTS=bipolar-express.ru www.bipolar-express.ru
+DEBUG=False
+CSRF_TRUSTED_ORIGINS=https://bipolar-express.ru,https://www.bipolar-express.ru
 ```
 
 2. Проверьте `nginx.conf`: сейчас в нём указан домен `bipolar-express.ru` — при необходимости замените его на свой.
@@ -141,13 +142,14 @@ docker compose up -d --build
 
 | Переменная | Назначение |
 |---|---|
-| `SECRET_KEY` | Секретный ключ Django (обязателен) |
-| `DEBUG` | Режим отладки (`True`/`False`); по умолчанию `False` |
-| `ALLOWED_HOSTS` | Разрешённые хосты через пробел |
+| `SECRET_KEY` | Секретный ключ Django (обязателен при `DEBUG=False`; при `DEBUG=True` используется небезопасный dev-ключ) |
+| `DEBUG` | Режим отладки (`True`/`False`, `1`/`0`); по умолчанию `False` |
+| `ALLOWED_HOSTS` | Разрешённые хосты через пробел или запятую |
+| `CSRF_TRUSTED_ORIGINS` | Доверенные origins для CSRF через запятую (например, `https://bipolar-express.ru`) |
 | `DB_ENGINE` | Движок БД; по умолчанию SQLite |
 | `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` | Параметры подключения к PostgreSQL |
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | Параметры контейнера PostgreSQL в Docker Compose |
-| `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, `DJANGO_DEBUG` | Переменные Django для Docker Compose |
+| `LOG_LEVEL` | Уровень логирования (по умолчанию `INFO`) |
 
 ## Планы по развитию
 

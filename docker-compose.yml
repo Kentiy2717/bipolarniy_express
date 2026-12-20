@@ -42,9 +42,10 @@ services:
       DB_PASSWORD: ${POSTGRES_PASSWORD}
       DB_HOST: postgres
       DB_PORT: 5432
-      SECRET_KEY: ${DJANGO_SECRET_KEY}
-      ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS}
-      DEBUG: ${DJANGO_DEBUG}
+      SECRET_KEY: "${SECRET_KEY:?SECRET_KEY is required in .env}"
+      ALLOWED_HOSTS: "${ALLOWED_HOSTS:-localhost 127.0.0.1}"
+      DEBUG: "${DEBUG:-False}"
+      CSRF_TRUSTED_ORIGINS: "${CSRF_TRUSTED_ORIGINS:-}"
     depends_on:
       postgres:
         condition: service_healthy
