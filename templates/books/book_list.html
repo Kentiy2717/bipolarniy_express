@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+
+{% load static %}
+
+{% block title %}Книги — Биполярный экспресс{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="books-grid">
+        {% for book in books %}
+            <div class="book-card">
+                <div class="book-cover-wrapper">
+                    <a href="{{ book.get_absolute_url }}" class="book-cover-link">
+                        {% if book.cover %}
+                            <img src="{{ book.cover.url }}" alt="{{ book.title }}" class="book-cover">
+                        {% else %}
+                            <div class="book-cover-placeholder">
+                                <span>Обложка</span>
+                            </div>
+                        {% endif %}
+                        {% if book.is_coming_soon %}
+                            <span class="book-badge">Новинка</span>
+                        {% endif %}
+                    </a>
+                </div>
+                <div class="book-card-content">
+                    <div class="book-series-info">
+                        <span class="book-series">Серия: {{ book.series }}</span>
+                        <span class="book-number">Книга {{ book.series_number }}</span>
+                    </div>
+                    <h2><a href="{{ book.get_absolute_url }}">{{ book.title }}</a></h2>
+                    {% if book.subtitle %}
+                        <p class="book-subtitle">{{ book.subtitle }}</p>
+                    {% endif %}
+                    <div class="book-meta-row">
+                        <span class="book-date">
+                            {% if book.publication_date %}
+                                Выход: {{ book.publication_date|date:"d.m.Y" }}
+                            {% else %}
+                                Выход: скоро
+                            {% endif %}
+                        </span>
+                        <div class="book-rating-info">
+                            {% if book.avg_rating %}
+                                <span class="rating-stars-small">{{ book.rating_stars }}</span>
+                                <span class="rating-value-small">{{ book.avg_rating|floatformat:1 }}/5</span>
+                                <span class="rating-count-small">({{ book.reviews_count }})</span>
+                            {% else %}
+                                <span class="rating-stars-small">☆☆☆☆☆</span>
+                                <span class="rating-value-small">Нет оценок</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="book-links">
+                        {% for link in book.active_links|slice:":7" %}
+                            <a href="{{ link.url }}" target="_blank" class="buy-link">{{ link.get_link_type_display }}</a>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        {% empty %}
+            <div class="empty-state">
+                <p>Книги пока не опубликованы. Скоро появятся!</p>
+            </div>
+        {% endfor %}
+    </div>
+    
+    {% if is_paginated %}
+        <div class="pagination">
+            <ul>
+                {% if page_obj.has_previous %}
+                    <li><a href="?page={{ page_obj.previous_page_number }}">← Предыдущая</a></li>
+                {% endif %}
+                <li class="current">Страница {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}</li>
+                {% if page_obj.has_next %}
+                    <li><a href="?page={{ page_obj.next_page_number }}">Следующая →</a></li>
+                {% endif %}
+            </ul>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

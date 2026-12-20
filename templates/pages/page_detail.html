@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ page.seo_title }}{% endblock %}
+
+{% block meta_description %}{{ page.meta_description }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-content">
+        {% if page.slug in 'about contacts' and author_user and author_user.avatar %}
+            <div class="author-avatar-centered">
+                <img src="{{ author_user.avatar.url }}" alt="Попутчик" class="author-avatar-img">
+            </div>
+        {% endif %}
+        {{ page.content|safe }}
+    </div>
+</div>
+{% endblock %}

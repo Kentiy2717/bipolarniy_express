@@ -1,0 +1,281 @@
+{% extends 'base.html' %}
+
+{% load static %}
+
+{% block title %}Блог — Биполярный экспресс{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Кнопка открытия фильтров -->
+    <div class="filter-toggle-wrapper">
+        <button class="filter-toggle-btn" id="filter-toggle-btn">
+            <span class="filter-icon">⚙️</span> Фильтры
+            <span class="filter-arrow">▼</span>
+        </button>
+    </div>
+    
+    <!-- Скрываемая панель фильтров -->
+    <div class="filters-panel" id="filters-panel" style="display: none;">
+        <div class="filters-row">
+            <!-- Категории -->
+            <div class="filter-group">
+                <h3>Категории</h3>
+                <div class="filter-buttons-wrapper">
+                    <div class="filter-buttons" id="filter-categories">
+                        {% for cat in categories %}
+                            <button class="filter-chip" data-type="category" data-value="{{ cat.slug }}">
+                                {{ cat.name }}
+                            </button>
+                        {% endfor %}
+                    </div>
+                    {% if categories|length > 12 %}
+                        <button class="filter-scroll-btn filter-scroll-prev" data-target="filter-categories">←</button>
+                        <button class="filter-scroll-btn filter-scroll-next" data-target="filter-categories">→</button>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Теги -->
+            <div class="filter-group">
+                <h3>Теги</h3>
+                <div class="filter-buttons-wrapper">
+                    <div class="filter-buttons" id="filter-tags">
+                        {% for tag in tags %}
+                            <button class="filter-chip" data-type="tag" data-value="{{ tag.slug }}">
+                                #{{ tag.name }}
+                            </button>
+                        {% endfor %}
+                    </div>
+                    {% if tags|length > 12 %}
+                        <button class="filter-scroll-btn filter-scroll-prev" data-target="filter-tags">←</button>
+                        <button class="filter-scroll-btn filter-scroll-next" data-target="filter-tags">→</button>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Авторы -->
+            <div class="filter-group">
+                <h3>Авторы</h3>
+                <div class="filter-buttons-wrapper">
+                    <div class="filter-buttons" id="filter-authors">
+                        {% for author in authors %}
+                            <button class="filter-chip" data-type="author" data-value="{{ author.id }}">
+                                {{ author.get_full_name|default:author.username }}
+                            </button>
+                        {% endfor %}
+                    </div>
+                    {% if authors|length > 12 %}
+                        <button class="filter-scroll-btn filter-scroll-prev" data-target="filter-authors">←</button>
+                        <button class="filter-scroll-btn filter-scroll-next" data-target="filter-authors">→</button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="filter-actions">
+            <button class="clear-filters-btn" id="clear-filters">Очистить все</button>
+        </div>
+    </div>
+    
+    <!-- Полоска с выбранными фильтрами -->
+    <div class="active-filters" id="active-filters" style="display: none;">
+        <span class="active-filters-label">Выбрано:</span>
+        <div class="active-filters-list" id="active-filters-list"></div>
+    </div>
+    
+    <div class="blog-main">
+        <div class="posts-list" id="posts-container">
+            {% include 'blog/partials/posts_list.html' %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const filterToggleBtn = document.getElementById('filter-toggle-btn');
+        const filtersPanel = document.getElementById('filters-panel');
+        const filterChips = document.querySelectorAll('.filter-chip');
+        const postsContainer = document.getElementById('posts-container');
+        const activeFiltersDiv = document.getElementById('active-filters');
+        const activeFiltersList = document.getElementById('active-filters-list');
+        const clearFiltersBtn = document.getElementById('clear-filters');
+        let isFiltersVisible = false;
+        
+        let selectedFilters = {
+            category: [],
+            tag: [],
+            author: []
+        };
+        
+        // Скролл для фильтров
+        function initFilterScroll() {
+            document.querySelectorAll('.filter-buttons-wrapper').forEach(wrapper => {
+                const prevBtn = wrapper.querySelector('.filter-scroll-prev');
+                const nextBtn = wrapper.querySelector('.filter-scroll-next');
+                const container = wrapper.querySelector('.filter-buttons');
+                
+                if (prevBtn && nextBtn && container) {
+                    prevBtn.addEventListener('click', () => {
+                        container.scrollBy({ left: -200, behavior: 'smooth' });
+                    });
+                    nextBtn.addEventListener('click', () => {
+                        container.scrollBy({ left: 200, behavior: 'smooth' });
+                    });
+                }
+            });
+        }
+        
+        // Открытие/закрытие панели фильтров
+        filterToggleBtn.addEventListener('click', function() {
+            isFiltersVisible = !isFiltersVisible;
+            if (isFiltersVisible) {
+                filtersPanel.style.display = 'block';
+                filterToggleBtn.querySelector('.filter-arrow').textContent = '▲';
+                initFilterScroll();
+            } else {
+                filtersPanel.style.display = 'none';
+                filterToggleBtn.querySelector('.filter-arrow').textContent = '▼';
+            }
+        });
+        
+        function updateFilterChipsUI() {
+            filterChips.forEach(chip => {
+                const type = chip.dataset.type;
+                const value = chip.dataset.value;
+                if (selectedFilters[type].includes(value)) {
+                    chip.classList.add('active');
+                } else {
+                    chip.classList.remove('active');
+                }
+            });
+        }
+        
+        function updateActiveFiltersDisplay() {
+            const hasFilters = selectedFilters.category.length > 0 || 
+                              selectedFilters.tag.length > 0 || 
+                              selectedFilters.author.length > 0;
+            
+            if (hasFilters) {
+                activeFiltersDiv.style.display = 'flex';
+                activeFiltersList.innerHTML = '';
+                
+                selectedFilters.category.forEach(slug => {
+                    const chip = document.querySelector(`.filter-chip[data-type="category"][data-value="${slug}"]`);
+                    if (chip) {
+                        addFilterTag('категория', chip.textContent, 'category', slug);
+                    }
+                });
+                
+                selectedFilters.tag.forEach(slug => {
+                    const chip = document.querySelector(`.filter-chip[data-type="tag"][data-value="${slug}"]`);
+                    if (chip) {
+                        addFilterTag('тег', chip.textContent, 'tag', slug);
+                    }
+                });
+                
+                selectedFilters.author.forEach(id => {
+                    const chip = document.querySelector(`.filter-chip[data-type="author"][data-value="${id}"]`);
+                    if (chip) {
+                        addFilterTag('автор', chip.textContent, 'author', id);
+                    }
+                });
+            } else {
+                activeFiltersDiv.style.display = 'none';
+            }
+        }
+        
+        function addFilterTag(type, name, filterType, value) {
+            const tag = document.createElement('span');
+            tag.className = 'filter-tag';
+            tag.innerHTML = `${type}: ${name} <span class="remove-filter" data-type="${filterType}" data-value="${value}">×</span>`;
+            activeFiltersList.appendChild(tag);
+        }
+        
+        function loadPosts() {
+            const params = new URLSearchParams();
+            if (selectedFilters.category.length) params.append('category', selectedFilters.category.join(','));
+            if (selectedFilters.tag.length) params.append('tag', selectedFilters.tag.join(','));
+            if (selectedFilters.author.length) params.append('author', selectedFilters.author.join(','));
+            
+            fetch(`/blog/filter/?${params.toString()}`)
+                .then(response => response.text())
+                .then(html => {
+                    postsContainer.innerHTML = html;
+                    initPostPagination();
+                })
+                .catch(error => console.error('Ошибка загрузки постов:', error));
+        }
+        
+        function updateFilters() {
+            selectedFilters = {
+                category: [],
+                tag: [],
+                author: []
+            };
+            
+            filterChips.forEach(chip => {
+                if (chip.classList.contains('active')) {
+                    const type = chip.dataset.type;
+                    const value = chip.dataset.value;
+                    selectedFilters[type].push(value);
+                }
+            });
+            
+            updateFilterChipsUI();
+            updateActiveFiltersDisplay();
+            loadPosts();
+        }
+        
+        filterChips.forEach(chip => {
+            chip.addEventListener('click', function() {
+                this.classList.toggle('active');
+                updateFilters();
+            });
+        });
+        
+        document.addEventListener('click', function(e) {
+            if (e.target.classList.contains('remove-filter')) {
+                const filterType = e.target.dataset.type;
+                const filterValue = e.target.dataset.value;
+                
+                const chip = document.querySelector(`.filter-chip[data-type="${filterType}"][data-value="${filterValue}"]`);
+                if (chip) {
+                    chip.classList.remove('active');
+                    updateFilters();
+                }
+            }
+        });
+        
+        clearFiltersBtn.addEventListener('click', function() {
+            filterChips.forEach(chip => {
+                chip.classList.remove('active');
+            });
+            updateFilters();
+        });
+        
+        function initPostPagination() {
+            document.querySelectorAll('.page-link').forEach(link => {
+                link.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const page = this.dataset.page;
+                    const params = new URLSearchParams(window.location.search);
+                    if (selectedFilters.category.length) params.append('category', selectedFilters.category.join(','));
+                    if (selectedFilters.tag.length) params.append('tag', selectedFilters.tag.join(','));
+                    if (selectedFilters.author.length) params.append('author', selectedFilters.author.join(','));
+                    params.set('page', page);
+                    fetch(`/blog/filter/?${params.toString()}`)
+                        .then(response => response.text())
+                        .then(html => {
+                            postsContainer.innerHTML = html;
+                            initPostPagination();
+                        });
+                });
+            });
+        }
+        
+        initFilterScroll();
+    });
+</script>
+{% endblock %}

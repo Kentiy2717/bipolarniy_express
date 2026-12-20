@@ -1,0 +1,48 @@
+{% load static %}
+<header class="header">
+    <div class="container">
+        <div class="header-inner">
+            <div class="logo">
+                <a href="{% url 'home' %}">
+                    <span class="logo-text">Биполярный экспресс</span>
+                </a>
+            </div>
+            
+            <nav class="nav">
+                <ul class="nav-list">
+                    <li><a href="{% url 'books:book_list' %}" class="{% if request.resolver_match.app_name == 'books' and request.resolver_match.url_name == 'book_list' %}active{% endif %}">Книги</a></li>
+                    <li><a href="{% url 'blog:post_list' %}" class="{% if request.resolver_match.app_name == 'blog' and request.resolver_match.url_name == 'post_list' %}active{% endif %}">Блог</a></li>
+                    <li><a href="{% url 'pages:page_detail' slug='about' %}" class="{% if request.path == '/pages/about/' %}active{% endif %}">Об авторе</a></li>
+                    <li><a href="{% url 'pages:page_detail' slug='contacts' %}" class="{% if request.path == '/pages/contacts/' %}active{% endif %}">Контакты</a></li>
+                </ul>
+            </nav>
+            
+            <div class="user-menu">
+                {% if user.is_authenticated %}
+                    <div class="user-dropdown">
+                        <button class="user-button">
+                            {% if user.avatar %}
+                                <img src="{{ user.avatar.url }}" alt="{{ user.username }}" class="user-avatar-small">
+                            {% else %}
+                                <span class="user-icon">👤</span>
+                            {% endif %}
+                            <span class="user-name">{{ user.get_full_name|default:user.username }}</span>
+                        </button>
+                        <div class="dropdown-menu">
+                            <a href="{% url 'users:profile' %}">Профиль</a>
+                            <a href="{% url 'users:profile_edit' %}">Редактировать</a>
+                            <hr>
+                            <form method="post" action="{% url 'users:logout' %}">
+                                {% csrf_token %}
+                                <button type="submit" class="logout-button">Выйти</button>
+                            </form>
+                        </div>
+                    </div>
+                {% else %}
+                    <a href="{% url 'users:login' %}" class="login-link">Войти</a>
+                    <a href="{% url 'users:register' %}" class="register-link">Регистрация</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</header>

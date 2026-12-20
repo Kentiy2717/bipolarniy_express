@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+
+{% load static %}
+
+{% block title %}Биполярный экспресс{% endblock %}
+
+{% block content %}
+<div class="hero">
+    <div class="container">
+        <div class="hero-content"></div>
+    </div>
+</div>
+
+<div class="about-section">
+    <div class="container">
+        <h2>Об авторе</h2>
+        <div class="about-card">
+            <div class="about-avatar-wrapper">
+                {% if author_user and author_user.avatar %}
+                    <img src="{{ author_user.avatar.url }}" alt="{{ author_user.username }}" class="about-avatar">
+                {% else %}
+                    <div class="about-avatar-placeholder">📖</div>
+                {% endif %}
+            </div>
+            <div class="about-info">
+                <p>Попутчик — автор серии книг «Биполярный экспресс». Пишет о жизни с биполярным расстройством, о борьбе, о падениях и подъёмах. Его книги — это честная исповедь человека, который прошёл через ад и нашёл в себе силы жить дальше.</p>
+                <div class="about-buttons">
+                    <a href="{% url 'pages:page_detail' slug='about' %}" class="btn about-btn">Узнать больше</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="featured-book">
+    <div class="container">
+        <h2>Последняя книга</h2>
+        {% with latest_book=books %}
+            {% if latest_book %}
+                <div class="featured-book-card">
+                    {% if latest_book.cover %}
+                        <img src="{{ latest_book.cover.url }}" alt="{{ latest_book.title }}" class="featured-book-cover">
+                    {% endif %}
+                    <div class="featured-book-info">
+                        <h3>{{ latest_book.title }}</h3>
+                        <p class="book-description">{{ latest_book.description|truncatewords:50 }}</p>
+                        <div class="featured-book-buttons">
+                            <a href="{{ latest_book.get_absolute_url }}" class="btn featured-btn">Подробнее</a>
+                        </div>
+                    </div>
+                </div>
+            {% else %}
+                <p class="empty-state">Скоро здесь появится первая книга серии «Биполярный экспресс».</p>
+            {% endif %}
+        {% endwith %}
+    </div>
+</div>
+{% endblock %}

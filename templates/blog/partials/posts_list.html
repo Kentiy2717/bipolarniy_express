@@ -1,0 +1,87 @@
+{% load static %}
+
+<div class="posts-grid">
+    {% for post in posts %}
+        <article class="post-card">
+            {% if post.featured_image %}
+                <div class="post-card-image">
+                    <a href="{{ post.get_absolute_url }}">
+                        <img src="{{ post.featured_image.url }}" alt="{{ post.title }}">
+                    </a>
+                </div>
+            {% endif %}
+            <div class="post-card-content">
+                <div class="post-card-author-info">
+                    <div class="post-card-author-avatar">
+                        {% if post.author.avatar %}
+                            <img src="{{ post.author.avatar.url }}" alt="{{ post.author.username }}" class="author-avatar-small">
+                        {% else %}
+                            <span class="author-avatar-placeholder-small">👤</span>
+                        {% endif %}
+                    </div>
+                    <span class="post-card-author-name">{{ post.author.get_full_name|default:post.author.username }}</span>
+                    <span class="post-card-date">{{ post.publish_at|date:"d.m.Y" }}</span>
+                    <div class="post-card-stats">
+                        <span>👁 {{ post.views.count }}</span>
+                        <span>💬 {{ post.comments_count }}</span>
+                    </div>
+                </div>
+                <div class="post-categories-tags">
+                    {% if post.category %}
+                        <span class="post-category">{{ post.category.name }}</span>
+                    {% endif %}
+                    <div class="post-tags-inline">
+                        {% for tag in post.tags.all|slice:":5" %}
+                            <span class="post-tag-inline">#{{ tag.name }}</span>
+                        {% endfor %}
+                    </div>
+                </div>
+                <h2><a href="{{ post.get_absolute_url }}">{{ post.title }}</a></h2>
+                <p class="post-excerpt">{{ post.get_excerpt }}</p>
+                {% if post.get_excerpt|length >= 200 %}
+                    <a href="{{ post.get_absolute_url }}" class="read-more-link">Читать далее →</a>
+                {% endif %}
+            </div>
+        </article>
+    {% empty %}
+        <div class="empty-state">
+            <p>Постов не найдено. Попробуйте изменить фильтры.</p>
+        </div>
+    {% endfor %}
+</div>
+
+{% if page_obj.has_other_pages %}
+    <div class="pagination-vertical">
+        <ul>
+            {% if page_obj.has_previous %}
+                <li><a href="#" data-page="{{ page_obj.previous_page_number }}" class="page-link">← Предыдущая</a></li>
+            {% endif %}
+            {% for num in page_obj.paginator.page_range %}
+                {% if page_obj.number == num %}
+                    <li class="current">{{ num }}</li>
+                {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                    <li><a href="#" data-page="{{ num }}" class="page-link">{{ num }}</a></li>
+                {% endif %}
+            {% endfor %}
+            {% if page_obj.has_next %}
+                <li><a href="#" data-page="{{ page_obj.next_page_number }}" class="page-link">Следующая →</a></li>
+            {% endif %}
+        </ul>
+    </div>
+{% endif %}
+
+<script>
+    document.querySelectorAll('.page-link').forEach(link => {
+        link.addEventListener('click', function(e) {
+            e.preventDefault();
+            const page = this.dataset.page;
+            const params = new URLSearchParams(window.location.search);
+            params.set('page', page);
+            fetch(`/blog/filter/?${params.toString()}`)
+                .then(response => response.text())
+                .then(html => {
+                    document.getElementById('posts-container').innerHTML = html;
+                });
+        });
+    });
+</script>

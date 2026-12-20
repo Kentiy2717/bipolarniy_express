@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+
+{% load static %}
+
+{% block title %}Вход — Биполярный экспресс{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="auth-page">
+        <div class="auth-card">
+            <h1>Вход</h1>
+            
+            {% if form.errors %}
+                <div class="auth-error">
+                    <p>Неверное имя пользователя или пароль.</p>
+                </div>
+            {% endif %}
+            
+            <form method="post" action="{% url 'users:login' %}" class="auth-form">
+                {% csrf_token %}
+                
+                <div class="form-group">
+                    <label for="id_username">Имя пользователя</label>
+                    <input type="text" name="username" id="id_username" class="form-control" required autofocus>
+                </div>
+                
+                <div class="form-group">
+                    <label for="id_password">Пароль</label>
+                    <input type="password" name="password" id="id_password" class="form-control" required>
+                </div>
+                
+                <button type="submit" class="btn btn-primary auth-btn">Войти</button>
+                <input type="hidden" name="next" value="{{ next }}">
+            </form>
+            
+            <div class="auth-links">
+                <p>Нет аккаунта? <a href="{% url 'users:register' %}">Зарегистрироваться</a></p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

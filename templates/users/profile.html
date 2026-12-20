@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+
+{% load static %}
+
+{% block title %}Профиль — Биполярный экспресс{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="profile-page">
+        <div class="profile-card">
+            <div class="profile-header">
+                <div class="profile-avatar">
+                    {% if profile_user.avatar %}
+                        <img src="{{ profile_user.avatar.url }}" alt="{{ profile_user.username }}">
+                    {% else %}
+                        <div class="avatar-placeholder">
+                            <span>{{ profile_user.username|make_list|first|upper }}</span>
+                        </div>
+                    {% endif %}
+                </div>
+                <div class="profile-info">
+                    <h1>{{ profile_user.get_full_name|default:profile_user.username }}</h1>
+                    <p class="profile-username">@{{ profile_user.username }}</p>
+                    {% if profile_user.email %}
+                        <p class="profile-email">{{ profile_user.email }}</p>
+                    {% endif %}
+                    <p class="profile-bio">{{ profile_user.bio|default:"Пользователь ещё не заполнил информацию о себе." }}</p>
+                    <a href="{% url 'users:profile_edit' %}" class="btn btn-secondary">Редактировать профиль</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+
+{% load static %}
+
+{% block title %}Редактирование профиля — Биполярный экспресс{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="auth-page">
+        <div class="auth-card">
+            <h1>Редактирование профиля</h1>
+            
+            {% if form.errors %}
+                <div class="auth-error">
+                    {% for field, errors in form.errors.items %}
+                        {% for error in errors %}
+                            <p>{{ error }}</p>
+                        {% endfor %}
+                    {% endfor %}
+                </div>
+            {% endif %}
+            
+            <form method="post" enctype="multipart/form-data" class="auth-form">
+                {% csrf_token %}
+                
+                <div class="form-group">
+                    <label for="id_first_name">Имя</label>
+                    <input type="text" name="first_name" id="id_first_name" class="form-control" value="{{ form.first_name.value|default:'' }}">
+                </div>
+                
+                <div class="form-group">
+                    <label for="id_last_name">Фамилия</label>
+                    <input type="text" name="last_name" id="id_last_name" class="form-control" value="{{ form.last_name.value|default:'' }}">
+                </div>
+                
+                <div class="form-group">
+                    <label for="id_email">Email</label>
+                    <input type="email" name="email" id="id_email" class="form-control" value="{{ form.email.value|default:'' }}" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="id_avatar">Аватар</label>
+                    {% if user.avatar %}
+                        <div class="current-avatar">
+                            <img src="{{ user.avatar.url }}" alt="Текущий аватар">
+                            <p>Текущий аватар</p>
+                        </div>
+                    {% endif %}
+                    <input type="file" name="avatar" id="id_avatar" class="form-control-file">
+                    <small class="form-help">Рекомендуемый размер: квадратное изображение.</small>
+                </div>
+                
+                <div class="form-group">
+                    <label for="id_bio">О себе</label>
+                    <textarea name="bio" id="id_bio" class="form-control" rows="5">{{ form.bio.value|default:'' }}</textarea>
+                </div>
+                
+                <button type="submit" class="btn btn-primary auth-btn">Сохранить изменения</button>
+                <a href="{% url 'users:profile' %}" class="btn btn-secondary auth-btn">Отмена</a>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

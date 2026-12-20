@@ -1,0 +1,332 @@
+{% extends 'base.html' %}
+
+{% load static %}
+
+{% block title %}{{ book.title }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .book-description-full {
+        display: none;
+        margin-top: 1rem;
+    }
+    .book-description-full.show {
+        display: block;
+    }
+    .read-more-btn {
+        background: none;
+        border: none;
+        color: var(--accent-light);
+        cursor: pointer;
+        font-size: 0.85rem;
+        margin-top: 0.5rem;
+        padding: 0;
+        text-decoration: underline;
+    }
+    .read-more-btn:hover {
+        color: var(--accent);
+    }
+    .error-message {
+        color: #ff6b6b;
+        font-size: 0.85rem;
+        margin-top: 0.5rem;
+        display: none;
+    }
+    .error-message.show {
+        display: block;
+    }
+    .left-buttons {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+    .left-btn {
+        width: 100%;
+        text-align: center;
+        display: block;
+        padding: 10px 20px;
+        font-size: 0.85rem;
+    }
+    /* Стили для аватаров в отзывах */
+    .review-header {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        margin-bottom: 0.5rem;
+    }
+    .review-avatar {
+        flex-shrink: 0;
+    }
+    .review-avatar img {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 1px solid var(--accent);
+    }
+    .review-avatar-placeholder {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: var(--bg-card);
+        border: 1px solid var(--accent);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.2rem;
+        color: var(--accent-light);
+    }
+    .review-author-info {
+        flex: 1;
+    }
+    .review-author-name {
+        font-weight: 600;
+        color: var(--text-primary);
+        font-size: 0.9rem;
+    }
+    .review-rating {
+        margin-left: auto;
+    }
+    .review-text {
+        margin-top: 0.5rem;
+        padding-left: 3rem;
+        color: var(--text-secondary);
+        line-height: 1.6;
+    }
+    @media (max-width: 768px) {
+        .review-text {
+            padding-left: 0;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="book-detail">
+        <div class="book-header">
+            <div class="book-left">
+                {% if book.cover %}
+                    <img src="{{ book.cover.url }}" alt="{{ book.title }}" class="book-cover-large">
+                {% endif %}
+                <div class="left-buttons">
+                    {% if book.excerpt %}
+                        <a href="{% url 'books:book_excerpt' book.slug %}" class="btn btn-secondary left-btn">Читать отрывок</a>
+                    {% endif %}
+                    <a href="#add-review-section" class="btn btn-secondary left-btn">Оставить отзыв</a>
+                </div>
+            </div>
+            <div class="book-info">
+                <h1>{{ book.title }}</h1>
+                {% if book.subtitle %}
+                    <h2>{{ book.subtitle }}</h2>
+                {% endif %}
+                <p class="series">Серия: {{ book.series }}{% if book.series_number %} №{{ book.series_number }}{% endif %}</p>
+                {% if book.publication_date %}
+                    <p class="publication-date">Год выхода: {{ book.publication_date|date:"Y" }}</p>
+                {% endif %}
+                
+                <div class="book-rating">
+                    <p>
+                        {% if reviews_count > 0 %}
+                            <span class="rating-stars">{{ avg_rating_stars }}</span>
+                            <span class="rating-value">{{ avg_rating|floatformat:1 }}/5         </span>
+                            <span class="rating-count">Количество отзывов:</span> ({{ reviews_count }})
+                        {% else %}
+                            <span class="rating-stars">☆☆☆☆☆</span>
+                            <span class="rating-value">Нет отзывов (0)</span>
+                        {% endif %}
+                    </p>
+                </div>
+                
+                <div class="book-description">
+                    <h3>Аннотация</h3>
+                    <div class="book-description-short">
+                        {{ book.description|truncatewords:50|linebreaks }}
+                    </div>
+                    <div class="book-description-full" id="full-description">
+                        {{ book.description|linebreaks }}
+                    </div>
+                    {% if book.description|wordcount > 50 %}
+                        <button class="read-more-btn" id="read-more-btn">Читать далее →</button>
+                    {% endif %}
+                </div>
+                
+                <div class="book-actions">
+                    {% if links %}
+                        <div class="buy-links-inline">
+                            {% for link in links %}
+                                <a href="{{ link.url }}" target="_blank" class="btn btn-primary buy-link-btn">{{ link.get_link_type_display }}</a>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        {% if reviews %}
+            <div class="reviews">
+                <h3>Последние отзывы</h3>
+                {% for review in reviews|slice:":3" %}
+                    <div class="review">
+                        <div class="review-header">
+                            <div class="review-avatar">
+                                {% if review.user.avatar %}
+                                    <img src="{{ review.user.avatar.url }}" alt="{{ review.user.username }}">
+                                {% else %}
+                                    <span class="review-avatar-placeholder">👤</span>
+                                {% endif %}
+                            </div>
+                            <div class="review-author-info">
+                                <span class="review-author-name">{{ review.author_display }}</span>
+                            </div>
+                            {% if review.rating %}
+                                <div class="review-rating">
+                                    <span class="rating">{{ review.rating_stars }}</span>
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="review-text">
+                            <p>{{ review.text|truncatewords:30 }}</p>
+                        </div>
+                    </div>
+                {% endfor %}
+                {% if reviews.count > 3 %}
+                    <div class="all-reviews-link">
+                        <a href="#reviews-all" class="btn btn-secondary">Все отзывы ({{ reviews.count }}) →</a>
+                    </div>
+                {% endif %}
+            </div>
+        {% endif %}
+        
+        <div id="add-review-section" class="add-review">
+            <h3>Оставить отзыв</h3>
+            {% if user.is_authenticated %}
+                <form method="post" action="{% url 'books:add_review' book.slug %}" id="review-form">
+                    {% csrf_token %}
+                    <div class="rating-field">
+                        <label>Оценка:</label>
+                        <div class="rating-input">
+                            {% for value, label in review_form.fields.rating.choices %}
+                                <label class="rating-option">
+                                    <input type="radio" name="rating" value="{{ value }}" {% if review_form.rating.value == value %}checked{% endif %}>
+                                    <span>{{ label }}</span>
+                                </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="text-field">
+                        <textarea name="text" rows="4" placeholder="Поделитесь своим мнением о книге...">{{ review_form.text.value|default:'' }}</textarea>
+                    </div>
+                    <div class="error-message" id="rating-error">
+                        Пожалуйста, выберите оценку перед отправкой отзыва.
+                    </div>
+                    <button type="submit" class="btn btn-primary" id="submit-review">Отправить отзыв</button>
+                </form>
+                <p class="comment-note">Отзыв появится после проверки модератором.</p>
+            {% else %}
+                <p>Чтобы оставить отзыв, <a href="{% url 'users:login' %}?next={{ request.path }}">войдите</a> или <a href="{% url 'users:register' %}">зарегистрируйтесь</a>.</p>
+            {% endif %}
+        </div>
+        
+        {% if reviews and reviews.count > 3 %}
+            <div id="reviews-all" class="reviews-all">
+                <h3>Все отзывы</h3>
+                {% for review in reviews %}
+                    <div class="review">
+                        <div class="review-header">
+                            <div class="review-avatar">
+                                {% if review.user.avatar %}
+                                    <img src="{{ review.user.avatar.url }}" alt="{{ review.user.username }}">
+                                {% else %}
+                                    <span class="review-avatar-placeholder">👤</span>
+                                {% endif %}
+                            </div>
+                            <div class="review-author-info">
+                                <span class="review-author-name">{{ review.author_display }}</span>
+                            </div>
+                            {% if review.rating %}
+                                <div class="review-rating">
+                                    <span class="rating">{{ review.rating_stars }}</span>
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="review-text">
+                            <p>{{ review.text }}</p>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Читать далее с плавной анимацией
+        const readMoreBtn = document.getElementById('read-more-btn');
+        const shortDesc = document.querySelector('.book-description-short');
+        const fullDesc = document.getElementById('full-description');
+        const bookInfo = document.querySelector('.book-info');
+        
+        if (readMoreBtn) {
+            readMoreBtn.addEventListener('click', function() {
+                const startHeight = bookInfo.scrollHeight;
+                
+                shortDesc.style.display = 'none';
+                fullDesc.classList.add('show');
+                readMoreBtn.style.display = 'none';
+                
+                const endHeight = bookInfo.scrollHeight;
+                
+                bookInfo.style.transition = 'height 0.3s ease-in-out';
+                bookInfo.style.height = startHeight + 'px';
+                
+                void bookInfo.offsetHeight;
+                
+                bookInfo.style.height = endHeight + 'px';
+                
+                setTimeout(function() {
+                    bookInfo.style.height = 'auto';
+                    bookInfo.style.transition = '';
+                }, 300);
+            });
+        }
+        
+        // Плавная прокрутка к форме отзыва
+        const reviewBtn = document.querySelector('a[href="#add-review-section"]');
+        if (reviewBtn) {
+            reviewBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                const target = document.querySelector('#add-review-section');
+                if (target) {
+                    target.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
+                }
+            });
+        }
+        
+        // Валидация отзыва
+        const reviewForm = document.getElementById('review-form');
+        const ratingError = document.getElementById('rating-error');
+        
+        if (reviewForm) {
+            reviewForm.addEventListener('submit', function(e) {
+                const selectedRating = document.querySelector('input[name="rating"]:checked');
+                if (!selectedRating) {
+                    e.preventDefault();
+                    ratingError.classList.add('show');
+                    setTimeout(function() {
+                        ratingError.classList.remove('show');
+                    }, 3000);
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+
+{% block title %}Отрывок — {{ book.title }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="excerpt-page">
+        <div class="excerpt-header">
+            <a href="{{ book.get_absolute_url }}" class="back-link">← Назад к книге</a>
+            <h1>{{ book.title }}</h1>
+            <p class="excerpt-subtitle">Отрывок из книги</p>
+        </div>
+        
+        <div class="book-excerpt-content">
+            <div class="excerpt-text">
+                {{ book.excerpt|safe|linebreaks }}
+            </div>
+        </div>
+        
+        <div class="excerpt-footer">
+            <a href="{{ book.get_absolute_url }}" class="btn btn-primary">Купить книгу</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
