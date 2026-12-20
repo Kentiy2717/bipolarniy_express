@@ -54,7 +54,11 @@ bipolarniy_express/
 ├── static/              # CSS, JavaScript, изображения
 ├── Dockerfile
 ├── docker-compose.yml
+├── docker-entrypoint.sh
 ├── nginx.conf
+├── nginx.https.conf.example
+├── .env.example
+├── .dockerignore
 ├── requirements.txt
 └── manage.py
 ```
@@ -114,29 +118,32 @@ python manage.py runserver
 
 ## Запуск через Docker Compose
 
-Compose-файл поднимает PostgreSQL 15, Django (Gunicorn), Nginx и контейнер Certbot для продления сертификатов. Для работы HTTPS-конфигурации Nginx нужны выпущенные сертификаты Let's Encrypt в `./certbot_conf/live/<домен>/`; сами сертификаты и приватные ключи в репозиторий не коммитятся и исключены в `.gitignore`.
+Compose поднимает PostgreSQL 15, Django (Gunicorn) и Nginx. Локально Nginx работает по HTTP на порту 80; HTTPS-шаблон для сервера лежит в `nginx.https.conf.example`.
 
-1. Создайте `.env` для Docker:
+1. Создайте `.env` в корне проекта (можно взять за основу `.env.example`):
 
 ```env
 POSTGRES_DB=bipolar
 POSTGRES_USER=bipolar
 POSTGRES_PASSWORD=change-me
 SECRET_KEY=change-me-to-a-long-random-string
-ALLOWED_HOSTS=bipolar-express.ru www.bipolar-express.ru
-DEBUG=False
-CSRF_TRUSTED_ORIGINS=https://bipolar-express.ru,https://www.bipolar-express.ru
+DEBUG=True
+ALLOWED_HOSTS=localhost 127.0.0.1
 ```
 
-2. Проверьте `nginx.conf`: сейчас в нём указан домен `bipolar-express.ru` — при необходимости замените его на свой.
-3. Выпустите сертификаты для домена (первичное получение Certbot не автоматизировано).
-4. Запустите контейнеры:
+2. Запустите контейнеры:
 
 ```bash
 docker compose up -d --build
 ```
 
-При старте `django`-контейнер применяет миграции, собирает статику и запускает Gunicorn на порту 8000; Nginx проксирует запросы и раздаёт `/static/` и `/media/`.
+3. Откройте сайт: http://localhost/ (админка: http://localhost/admin/).
+
+При старте `django`-контейнера `docker-entrypoint.sh` применяет миграции, собирает статику и запускает Gunicorn (`GUNICORN_WORKERS`, по умолчанию 3 воркера). Nginx проксирует запросы в Django и раздаёт `/static/` и `/media/`. У сервиса `django` настроен healthcheck (проверка подключения к БД и порта Gunicorn), `nginx` стартует только после его готовности.
+
+### Деплой на сервер с HTTPS
+
+Для продакшена используйте `nginx.https.conf.example`: замените в нём домен и пути к сертификатам Let's Encrypt, выпустите сертификаты на сервере (первичное получение Certbot не автоматизировано), смонтируйте конфиг вместо `./nginx.conf` и добавьте в compose монтирование каталогов сертификатов и сервис Certbot. В `.env` укажите `DEBUG=False`, боевые `ALLOWED_HOSTS` и `CSRF_TRUSTED_ORIGINS`. Сертификаты, приватные ключи и каталоги `certbot_conf`/`certbot_www` в репозиторий не коммитятся.
 
 ## Переменные окружения
 
@@ -150,6 +157,7 @@ docker compose up -d --build
 | `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` | Параметры подключения к PostgreSQL |
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | Параметры контейнера PostgreSQL в Docker Compose |
 | `LOG_LEVEL` | Уровень логирования (по умолчанию `INFO`) |
+| `GUNICORN_WORKERS` | Количество воркеров Gunicorn в Docker Compose (по умолчанию `3`) |
 
 ## Планы по развитию
 
@@ -157,4 +165,4 @@ docker compose up -d --build
 - автоматические тесты (pytest + pytest-django) и CI на GitHub Actions;
 - оптимизация ORM-запросов (устранение N+1, индексы, кэширование);
 - страницы категорий и тегов, поиск по блогу и книгам;
-- улучшение Docker-образа (multi-stage, non-root, healthcheck) и автоматизация выпуска сертификатов.
+- автоматизация выпуска сертификатов и деплоя на сервер.
